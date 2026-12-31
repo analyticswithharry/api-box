@@ -19,5 +19,5 @@ Open http://localhost:5173
 ## Limits
 - Notes are held in memory and will be lost. Add a database before storing real data.
 - One shared password, no user accounts or rate limiting.
-- Anyone with the password can send requests from your server.
+- The request tester runs in the visitor's browser. APIs that block browser requests (CORS) will fail.
 - Photos load from Pexels.

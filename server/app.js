@@ -97,19 +97,4 @@ app.post('/api/graphql', wrap(async (req, res) =>
 
 app.get('/api/openapi.json', (_req, res) => res.json(spec));
 
-// Request tester (protected by the password check above)
-app.post('/api/send', wrap(async (req, res) => {
-  const { method = 'GET', url, body, headers = {} } = req.body ?? {};
-  const target = new URL(url, 'http://127.0.0.1:3001');
-  if (!['http:', 'https:'].includes(target.protocol)) throw new Error('Use an http or https URL');
-  const start = Date.now();
-  const r = await fetch(target, {
-    method,
-    headers: { ...(body && { 'Content-Type': 'application/json' }), ...headers },
-    body: method === 'GET' ? undefined : body || undefined,
-    signal: AbortSignal.timeout(10000),
-  });
-  res.json({ status: r.status, ms: Date.now() - start, body: (await r.text()).slice(0, 100000) });
-}));
-
 export default app;

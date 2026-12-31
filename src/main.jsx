@@ -44,6 +44,8 @@ function Tester() {
   const [saved, setSaved] = useStored('saved', []);
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('body');
+  const [history, setHistory] = useStored('history', []);
   const field = (k) => ({ value: q[k], 'aria-label': k, onChange: (e) => setQ({ ...q, [k]: e.target.value }) });
   const request = () => {
     const query = new URLSearchParams(q.params.split('\n').filter(Boolean).map((l) => { const [k, ...v] = l.split('='); return [k, v.join('=')]; })).toString();
@@ -53,7 +55,22 @@ function Tester() {
   };
   const send = async () => {
     setBusy(true);
-    try { setRes(await api('/api/send', 'POST', request())); } catch (e) { setRes({ error: e.message }); }
+    setHistory([{ ...q, token: '', headers: '' }, ...history].slice(0, 15));
+    try {
+      const { method, url, headers, body } = request();
+      // Sent by the browser itself, so no server or password is involved
+      const own = new URL(url, location.origin).origin === location.origin;
+      const start = Date.now();
+      const r = await fetch(url, {
+        method,
+        headers: { ...(body && { 'Content-Type': 'application/json' }), ...(own && sessionStorage.pw && { 'x-app-password': sessionStorage.pw }), ...headers },
+        body: method === 'GET' ? undefined : body || undefined,
+        signal: AbortSignal.timeout(10000),
+      });
+      setRes({ status: r.status, ms: Date.now() - start, body: await r.text() });
+    } catch (e) {
+      setRes({ error: `Request failed: ${e.message}. The API may not allow browser requests (CORS).` });
+    }
     setBusy(false);
   };
   const curl = () => {
@@ -69,18 +86,20 @@ function Tester() {
       <input {...field('url')} />
       <button className="btn" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
     </div>
-    <div className="grid">
-      <label>Query parameters<textarea rows="3" placeholder="page=1" {...field('params')} /></label>
-      <label>Headers<textarea rows="3" placeholder="Accept: application/json" {...field('headers')} /></label>
-    </div>
-    <label>Bearer token<input type="password" {...field('token')} /></label>
-    <label>JSON body<textarea rows="4" {...field('body')} /></label>
+    <div className="tabs">{[['params', 'Parameters'], ['headers', 'Headers'], ['token', 'Authorization'], ['body', 'Body']].map(([k, label]) =>
+      <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}{q[k] ? ' •' : ''}</button>)}</div>
+    {tab === 'token' ? <input type="password" placeholder="Bearer token" {...field('token')} />
+      : <textarea rows="7" placeholder={{ params: 'page=1', headers: 'Accept: application/json', body: '{"title":"Hello"}' }[tab]} {...field(tab)} />}
     <div className="row">
       <button onClick={() => setSaved([{ ...q, token: '' }, ...saved].slice(0, 20))}>Save request</button>
       <button onClick={() => navigator.clipboard.writeText(curl())}>Copy as cURL</button>
       <button onClick={() => { setQ(BLANK); setRes(null); }}>Reset</button>
     </div>
     {res && <><p className={res.status < 400 ? 'ok' : 'bad'}>{res.error || `Status ${res.status} in ${res.ms} ms`}</p>{body && <><Copy text={body} /><pre>{body}</pre></>}</>}
+    <h3>History</h3>
+    {!history.length && <p>Requests you send appear here.</p>}
+    {history.map((h, i) => <div className="row" key={i}><button className="grow" onClick={() => setQ(h)}>{h.method} {h.url}</button></div>)}
+    {history.length > 0 && <button onClick={() => setHistory([])}>Clear history</button>}
     <h3>Saved requests</h3>
     {!saved.length && <p>Save a request to reuse it here.</p>}
     {saved.map((s, i) => <div className="row" key={i}>
@@ -169,6 +188,7 @@ function App() {
     <nav><a href="#"><b>API Studio</b></a>{PAGES.map(([id, title]) => <a key={id} href={'#' + id} aria-current={page?.[0] === id ? 'page' : undefined}>{title}</a>)}
       <input type="password" aria-label="App password" placeholder="App password" value={pw} onChange={(e) => { setPw(e.target.value); sessionStorage.pw = e.target.value; }} /></nav>
     <main>{page ? <><h1>{page[1]}</h1><p>{page[2]}</p>{views[page[0]]}</> : <Home />}</main>
+    <footer>© 2026 @analyticswithharry</footer>
   </>);
 }
 
