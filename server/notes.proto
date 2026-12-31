@@ -3,7 +3,9 @@ package notes;
 service Notes {
   rpc List (Empty) returns (NoteList);
   rpc Add (NewNote) returns (Note);
+  rpc Remove (NoteId) returns (Note);
 }
+message NoteId { int32 id = 1; }
 message Empty {}
 message NewNote { string title = 1; }
 message Note { int32 id = 1; string title = 2; }
