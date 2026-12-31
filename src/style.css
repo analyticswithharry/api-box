@@ -1,0 +1,8 @@
+:root{color-scheme:light dark;--line:#8886;--accent:#2456d6}
+body{font:16px/1.5 system-ui,sans-serif;max-width:52rem;margin:auto;padding:1rem}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;border-bottom:1px solid var(--line);padding-bottom:.75rem}
+button,input,select,textarea{font:inherit;padding:.4rem .7rem;border:1px solid var(--line);border-radius:4px}
+button[aria-pressed=true]{background:var(--accent);color:#fff}
+textarea,pre{width:100%;box-sizing:border-box;font:14px ui-monospace,monospace}
+pre{overflow:auto;border:1px solid var(--line);padding:.75rem}
+.row{display:flex;gap:.5rem;margin:.75rem 0}.row input{flex:1;min-width:0}

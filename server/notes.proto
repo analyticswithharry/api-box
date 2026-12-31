@@ -1,0 +1,10 @@
+syntax = "proto3";
+package notes;
+service Notes {
+  rpc List (Empty) returns (NoteList);
+  rpc Add (NewNote) returns (Note);
+}
+message Empty {}
+message NewNote { string title = 1; }
+message Note { int32 id = 1; string title = 2; }
+message NoteList { repeated Note notes = 1; }
